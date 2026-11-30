@@ -15,7 +15,7 @@ namespace Infrastructure.Repositories
 
         public async Task<IEnumerable<Education>> GetAll()
         {
-            return await _dbContext.Educations.ToListAsync();
+            return await _dbContext.Educations.AsNoTracking().ToListAsync();
         }
 
         public async Task<Education?> GetById(Guid id)
