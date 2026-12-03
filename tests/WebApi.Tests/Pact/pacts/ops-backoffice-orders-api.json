@@ -1,0 +1,218 @@
+{
+  "consumer": {
+    "name": "ops-backoffice"
+  },
+  "provider": {
+    "name": "orders-api"
+  },
+  "interactions": [
+    {
+      "description": "a request for pending orders",
+      "providerStates": [
+        {
+          "name": "an order exists",
+          "params": {
+            "id": "3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41",
+            "status": "pending"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/orders",
+        "query": {
+          "status": [
+            "pending"
+          ],
+          "limit": [
+            "10"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Total-Count": "1"
+        },
+        "body": [
+          {
+            "id": "3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41",
+            "customerId": "cust-42",
+            "status": "pending",
+            "currency": "USD",
+            "items": [
+              {
+                "sku": "SKU-1001",
+                "quantity": 2,
+                "unitPrice": 19.99
+              },
+              {
+                "sku": "SKU-2002",
+                "quantity": 1,
+                "unitPrice": 5.5
+              }
+            ],
+            "total": 45.48,
+            "createdAt": "2026-11-01T09:30:00.000Z",
+            "updatedAt": "2026-11-01T09:30:00.000Z"
+          }
+        ],
+        "matchingRules": {
+          "body": {
+            "$": {
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$[*].status": {
+              "matchers": [
+                {
+                  "match": "equality"
+                }
+              ]
+            },
+            "$[*].createdAt": {
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+                }
+              ]
+            },
+            "$[*].updatedAt": {
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "a request to confirm a pending order",
+      "providerStates": [
+        {
+          "name": "an order exists",
+          "params": {
+            "id": "3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41",
+            "status": "pending"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "path": "/orders/3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "confirmed"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41",
+          "customerId": "cust-42",
+          "status": "confirmed",
+          "currency": "USD",
+          "items": [
+            {
+              "sku": "SKU-1001",
+              "quantity": 2,
+              "unitPrice": 19.99
+            },
+            {
+              "sku": "SKU-2002",
+              "quantity": 1,
+              "unitPrice": 5.5
+            }
+          ],
+          "total": 45.48,
+          "createdAt": "2026-11-01T09:30:00.000Z",
+          "updatedAt": "2026-11-01T09:30:00.000Z"
+        },
+        "matchingRules": {
+          "body": {
+            "$.createdAt": {
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+                }
+              ]
+            },
+            "$.updatedAt": {
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "a request to move a delivered order back to pending",
+      "providerStates": [
+        {
+          "name": "an order exists",
+          "params": {
+            "id": "3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41",
+            "status": "delivered"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "path": "/orders/3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "pending"
+        }
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "requestId": 1,
+            "message": "Cannot transition order from delivered to pending"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.error.requestId": {
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  }
+}

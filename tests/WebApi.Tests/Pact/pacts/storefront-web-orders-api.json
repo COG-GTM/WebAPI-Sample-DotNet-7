@@ -1,0 +1,237 @@
+{
+  "consumer": {
+    "name": "storefront-web"
+  },
+  "provider": {
+    "name": "orders-api"
+  },
+  "interactions": [
+    {
+      "description": "a request to create an order",
+      "providerStates": [
+        {
+          "name": "no orders exist"
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/orders",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "customerId": "cust-42",
+          "currency": "USD",
+          "items": [
+            {
+              "sku": "SKU-1001",
+              "quantity": 2,
+              "unitPrice": 19.99
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json",
+          "Location": "/orders/3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41"
+        },
+        "body": {
+          "id": "3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41",
+          "customerId": "cust-42",
+          "status": "pending",
+          "currency": "USD",
+          "items": [
+            {
+              "sku": "SKU-1001",
+              "quantity": 2,
+              "unitPrice": 19.99
+            }
+          ],
+          "total": 39.98,
+          "createdAt": "2026-11-01T09:30:00.000Z",
+          "updatedAt": "2026-11-01T09:30:00.000Z"
+        },
+        "matchingRules": {
+          "header": {
+            "Location": {
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^/orders/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                }
+              ]
+            }
+          },
+          "body": {
+            "$.id": {
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                }
+              ]
+            },
+            "$.createdAt": {
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+                }
+              ]
+            },
+            "$.updatedAt": {
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "a request for an existing order",
+      "providerStates": [
+        {
+          "name": "an order exists",
+          "params": {
+            "id": "3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41",
+            "status": "pending"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/orders/3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41",
+          "customerId": "cust-42",
+          "status": "pending",
+          "currency": "USD",
+          "items": [
+            {
+              "sku": "SKU-1001",
+              "quantity": 2,
+              "unitPrice": 19.99
+            },
+            {
+              "sku": "SKU-2002",
+              "quantity": 1,
+              "unitPrice": 5.5
+            }
+          ],
+          "total": 45.48,
+          "createdAt": "2026-11-01T09:30:00.000Z",
+          "updatedAt": "2026-11-01T09:30:00.000Z"
+        },
+        "matchingRules": {
+          "body": {
+            "$.createdAt": {
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+                }
+              ]
+            },
+            "$.updatedAt": {
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "a request to create an order with an invalid payload",
+      "providerStates": [
+        {
+          "name": "no orders exist"
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/orders",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "currency": "usd",
+          "items": []
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "requestId": 1,
+            "message": "Invalid order payload",
+            "details": {
+              "obj.customerId": [
+                {
+                  "msg": [
+                    "error.path.missing"
+                  ],
+                  "args": []
+                }
+              ],
+              "obj.currency": [
+                {
+                  "msg": [
+                    "error.pattern"
+                  ],
+                  "args": [
+                    "^[A-Z]{3}$"
+                  ]
+                }
+              ],
+              "obj.items": [
+                {
+                  "msg": [
+                    "error.minLength"
+                  ],
+                  "args": [
+                    1
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.error.requestId": {
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  }
+}

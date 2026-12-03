@@ -1,0 +1,194 @@
+{
+  "consumer": {
+    "name": "partner-gateway"
+  },
+  "provider": {
+    "name": "orders-api"
+  },
+  "interactions": [
+    {
+      "description": "a request for an order that does not exist",
+      "providerStates": [
+        {
+          "name": "no orders exist"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/orders/00000000-0000-4000-8000-000000000000"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "requestId": 1,
+            "message": "Order 00000000-0000-4000-8000-000000000000 not found"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.error.requestId": {
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "a request for an order with a malformed id",
+      "providerStates": [
+        {
+          "name": "no orders exist"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/orders/not-a-uuid"
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "requestId": 1,
+            "message": "Cannot parse parameter id as UUID: Invalid UUID string: not-a-uuid"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.error.requestId": {
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "a request to create an order with a non-JSON body",
+      "providerStates": [
+        {
+          "name": "no orders exist"
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/orders",
+        "headers": {
+          "Content-Type": "text/plain"
+        },
+        "body": "hello"
+      },
+      "response": {
+        "status": 415,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "error": {
+            "requestId": 1,
+            "message": "Expecting text/json or application/json body"
+          }
+        },
+        "matchingRules": {
+          "body": {
+            "$.error.requestId": {
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "a request to replace the items of a pending order",
+      "providerStates": [
+        {
+          "name": "an order exists",
+          "params": {
+            "id": "3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41",
+            "status": "pending"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "path": "/orders/3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "items": [
+            {
+              "sku": "SKU-3003",
+              "quantity": 3,
+              "unitPrice": 10
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": "3f2c6a8e-1b4d-4c7a-9e51-0a8b7c6d5e41",
+          "customerId": "cust-42",
+          "status": "pending",
+          "currency": "USD",
+          "items": [
+            {
+              "sku": "SKU-3003",
+              "quantity": 3,
+              "unitPrice": 10
+            }
+          ],
+          "total": 30,
+          "createdAt": "2026-11-01T09:30:00.000Z",
+          "updatedAt": "2026-11-01T09:30:00.000Z"
+        },
+        "matchingRules": {
+          "body": {
+            "$.createdAt": {
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+                }
+              ]
+            },
+            "$.updatedAt": {
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "3.0.0"
+    }
+  }
+}
