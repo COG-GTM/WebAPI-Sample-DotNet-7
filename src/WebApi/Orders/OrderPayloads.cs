@@ -29,7 +29,7 @@ namespace WebApi.Orders
 
             var customerId = RequiredString(root, "customerId");
             var currency = RequiredString(root, "currency");
-            if (currency is not null && !CurrencyPattern.IsMatch(currency))
+            if (currency is not null && (currency.Length != 3 || !CurrencyPattern.IsMatch(currency)))
                 Add("obj.currency", "error.pattern", CurrencyPattern.ToString());
 
             IReadOnlyList<OrderLineDto>? items = null;

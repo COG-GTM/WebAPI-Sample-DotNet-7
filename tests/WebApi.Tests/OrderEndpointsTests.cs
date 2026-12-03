@@ -78,6 +78,16 @@ namespace WebApi.Tests
         }
 
         [Fact]
+        public async Task Post_Currency_With_Trailing_Newline_Returns_400()
+        {
+            var response = await client.PostAsync("/orders",
+                Json("""{"customerId":"c","currency":"USD\n","items":[{"sku":"S","quantity":1,"unitPrice":1}]}"""));
+
+            var error = await AssertPlayError(response, HttpStatusCode.BadRequest, "Invalid order payload");
+            Assert.Equal("error.pattern", error.GetProperty("details").GetProperty("obj.currency")[0].GetProperty("msg")[0].GetString());
+        }
+
+        [Fact]
         public async Task Post_Empty_Items_Returns_400()
         {
             var response = await client.PostAsync("/orders", Json("""{"customerId":"c","currency":"USD","items":[]}"""));
