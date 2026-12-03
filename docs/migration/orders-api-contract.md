@@ -25,7 +25,10 @@ The field names are snake_case, the same as the Play `Reads`/`Writes`:
   "customer_id": "a1b2c3d4-0000-4000-8000-000000000001",
   "status": "pending",
   "currency": "USD",
-  "lines": [{ "sku": "SKU-1001", "quantity": 2, "unit_price": 19.99 }],
+  "lines": [
+    { "sku": "SKU-1001", "quantity": 2, "unit_price": 19.99 },
+    { "sku": "SKU-2002", "quantity": 1, "unit_price": 5.50 }
+  ],
   "total_amount": 45.48,
   "created_at": "2026-11-01T09:00:00Z",
   "updated_at": "2026-11-01T09:00:00Z"
