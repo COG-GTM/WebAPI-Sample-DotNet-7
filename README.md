@@ -61,5 +61,24 @@ update-database
 
 This command will generate the database schema in postgres container.
 
+## Orders API (`/orders`)
+
+Minimal API port of the Play orders routes (`src/WebApi/Orders`). Orders are kept in an in-memory store until the EF Core orders model lands.
+
+| Method | Path | Success | Errors |
+|---|---|---|---|
+| GET | `/orders?status=&customerId=&offset=0&limit=20` | 200, JSON array, `X-Total-Count` header | 400 bad query parameter |
+| POST | `/orders` | 201, order body, `Location: /orders/{id}` | 400 invalid JSON/payload, 415 non-JSON body |
+| GET | `/orders/{id}` | 200, order body | 400 malformed UUID, 404 unknown id |
+| PATCH | `/orders/{id}` (`status` and/or `items`) | 200, updated order | 400, 404, 409 disallowed status transition or items change after `pending`, 415 |
+
+Responses use `Content-Type: application/json`. Errors follow Play's `JsonHttpErrorHandler` shape, with Play `JsError.toJson` output under `details` for validation failures:
+
+```json
+{"error":{"requestId":3,"message":"Invalid order payload","details":{"obj.items":[{"msg":["error.minLength"],"args":[1]}]}}}
+```
+
+Consumer pacts for `storefront-web`, `ops-backoffice` and `partner-gateway` live in `tests/WebApi.Tests/Pact/pacts` and are verified against the running endpoints by `dotnet test`.
+
 ## Contributions
 Contributions are welcomed! If you identify areas for improvement, please feel free to raise an issue or submit a pull request.

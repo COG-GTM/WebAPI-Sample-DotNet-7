@@ -4,6 +4,7 @@ using Application.Service;
 using Infrastructure.DbContexts;
 using Infrastructure.UoW;
 using Microsoft.EntityFrameworkCore;
+using WebApi.Orders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +18,7 @@ builder.Services.AddHealthChecks().AddNpgSql(builder.Configuration.GetConnection
 
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IEducationService, EducationService>();
+builder.Services.AddOrders();
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
@@ -36,5 +38,8 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapOrderEndpoints();
 
 app.Run();
+
+public partial class Program { }

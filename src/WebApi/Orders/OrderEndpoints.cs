@@ -1,0 +1,164 @@
+using System.Text.Json;
+using Application.Dtos;
+using Application.Service;
+using Application.Service.Interfaces;
+using Domain.Entities;
+using Domain.Interfaces;
+using Infrastructure.Repositories;
+using Microsoft.Net.Http.Headers;
+
+namespace WebApi.Orders
+{
+    /// <summary>
+    /// Minimal API port of the Play routes:
+    ///   GET   /orders          OrdersController.list(status: Option[String], customerId: Option[String], offset: Int ?= 0, limit: Int ?= 20)
+    ///   POST  /orders          OrdersController.create
+    ///   GET   /orders/:id      OrdersController.show(id: java.util.UUID)
+    ///   PATCH /orders/:id      OrdersController.update(id: java.util.UUID)
+    /// </summary>
+    public static class OrderEndpoints
+    {
+        public const int DefaultLimit = 20;
+        public const int MaxLimit = 100;
+        public const string TotalCountHeader = "X-Total-Count";
+
+        public static IServiceCollection AddOrders(this IServiceCollection services)
+        {
+            services.AddSingleton<InMemoryOrderRepository>();
+            services.AddSingleton<IOrderRepository>(sp => sp.GetRequiredService<InMemoryOrderRepository>());
+            services.AddScoped<IOrderService, OrderService>();
+            return services;
+        }
+
+        public static RouteGroupBuilder MapOrderEndpoints(this IEndpointRouteBuilder routes)
+        {
+            var group = routes.MapGroup("/orders")
+                .WithTags("Orders")
+                .AddEndpointFilter(async (context, next) =>
+                {
+                    try
+                    {
+                        return await next(context);
+                    }
+                    catch (Exception ex)
+                    {
+                        context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
+                            .CreateLogger(typeof(OrderEndpoints)).LogError(ex, "Unhandled error in orders endpoint");
+                        return PlayErrors.InternalServerError("Internal server error");
+                    }
+                });
+
+            group.MapGet("/", List).WithName("ListOrders");
+            group.MapPost("/", Create).WithName("CreateOrder");
+            group.MapGet("/{id}", Show).WithName("GetOrder");
+            group.MapPatch("/{id}", Update).WithName("UpdateOrder");
+            return group;
+        }
+
+        private static async Task<IResult> List(HttpContext http, IOrderService orders)
+        {
+            var query = http.Request.Query;
+
+            OrderStatus? status = null;
+            if (query.TryGetValue("status", out var statusValues))
+            {
+                if (!OrderPayloads.TryParseStatus(statusValues.ToString(), out var parsed))
+                    return PlayErrors.BadRequest($"Cannot parse parameter status as OrderStatus: unknown value \"{statusValues}\"");
+                status = parsed;
+            }
+
+            string? customerId = query.TryGetValue("customerId", out var customerValues) ? customerValues.ToString() : null;
+
+            if (!TryReadInt(query, "offset", 0, out var offset, out var offsetError)) return offsetError!;
+            if (!TryReadInt(query, "limit", DefaultLimit, out var limit, out var limitError)) return limitError!;
+            if (offset < 0) return PlayErrors.BadRequest("offset must be greater than or equal to 0");
+            if (limit < 1 || limit > MaxLimit) return PlayErrors.BadRequest($"limit must be between 1 and {MaxLimit}");
+
+            var page = await orders.List(status, customerId, offset, limit);
+            http.Response.Headers[TotalCountHeader] = page.Total.ToString();
+            return PlayJson.Json(page.Orders);
+        }
+
+        private static async Task<IResult> Create(HttpContext http, IOrderService orders)
+        {
+            var (body, error) = await ReadJsonBody(http.Request);
+            if (error is not null) return error;
+
+            var payloads = new OrderPayloads();
+            var request = payloads.ReadCreate(body!.Value);
+            if (request is null) return PlayErrors.BadRequest("Invalid order payload", payloads.Errors);
+
+            var created = await orders.Create(request);
+            http.Response.Headers.Location = $"/orders/{created.Id}";
+            return PlayJson.Json(created, StatusCodes.Status201Created);
+        }
+
+        private static async Task<IResult> Show(string id, IOrderService orders)
+        {
+            if (!TryParseId(id, out var orderId, out var error)) return error!;
+
+            var order = await orders.GetById(orderId);
+            return order is null ? NotFound(orderId) : PlayJson.Json(order);
+        }
+
+        private static async Task<IResult> Update(string id, HttpContext http, IOrderService orders)
+        {
+            if (!TryParseId(id, out var orderId, out var idError)) return idError!;
+
+            var (body, error) = await ReadJsonBody(http.Request);
+            if (error is not null) return error;
+
+            var payloads = new OrderPayloads();
+            var request = payloads.ReadPatch(body!.Value);
+            if (request is null) return PlayErrors.BadRequest("Invalid order payload", payloads.Errors);
+
+            var result = await orders.Patch(orderId, request);
+            return result.Outcome switch
+            {
+                OrderUpdateOutcome.Updated => PlayJson.Json(result.Order!),
+                OrderUpdateOutcome.NotFound => NotFound(orderId),
+                _ => PlayErrors.Conflict(result.Error!)
+            };
+        }
+
+        private static IResult NotFound(Guid id) => PlayErrors.NotFound($"Order {id} not found");
+
+        private static bool TryParseId(string raw, out Guid id, out IResult? error)
+        {
+            error = null;
+            if (Guid.TryParseExact(raw, "D", out id)) return true;
+            error = PlayErrors.BadRequest($"Cannot parse parameter id as UUID: Invalid UUID string: {raw}");
+            return false;
+        }
+
+        private static bool TryReadInt(IQueryCollection query, string name, int fallback, out int value, out IResult? error)
+        {
+            error = null;
+            value = fallback;
+            if (!query.TryGetValue(name, out var raw)) return true;
+            if (int.TryParse(raw.ToString(), out value)) return true;
+            error = PlayErrors.BadRequest($"Cannot parse parameter {name} as Int: For input string \"{raw}\"");
+            return false;
+        }
+
+        private static async Task<(JsonElement? Body, IResult? Error)> ReadJsonBody(HttpRequest request)
+        {
+            if (!MediaTypeHeaderValue.TryParse(request.ContentType, out var mediaType)
+                || !(mediaType.MediaType.Equals("application/json", StringComparison.OrdinalIgnoreCase)
+                     || mediaType.MediaType.Equals("text/json", StringComparison.OrdinalIgnoreCase)))
+            {
+                return (null, PlayErrors.UnsupportedMediaType("Expecting text/json or application/json body"));
+            }
+
+            try
+            {
+                using var document = await JsonDocument.ParseAsync(request.Body);
+                return (document.RootElement.Clone(), null);
+            }
+            catch (JsonException ex)
+            {
+                return (null, PlayErrors.BadRequest($"Invalid Json: {ex.Message}"));
+            }
+        }
+    }
+}
