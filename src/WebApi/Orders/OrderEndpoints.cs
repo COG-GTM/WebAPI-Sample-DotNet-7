@@ -48,12 +48,44 @@ namespace WebApi.Orders
                     }
                 });
 
-            group.MapGet("/", List).WithName("ListOrders");
-            group.MapPost("/", Create).WithName("CreateOrder");
-            group.MapGet("/{id}", Show).WithName("GetOrder");
-            group.MapPatch("/{id}", Update).WithName("UpdateOrder");
+            group.MapGet("/", List).WithName("ListOrders")
+                .WithOpenApi(op =>
+                {
+                    op.Parameters.Add(QueryParameter("status", "string", "pending | confirmed | shipped | delivered | cancelled"));
+                    op.Parameters.Add(QueryParameter("customerId", "string", "Exact customer id"));
+                    op.Parameters.Add(QueryParameter("offset", "integer", "Default 0"));
+                    op.Parameters.Add(QueryParameter("limit", "integer", $"Default {DefaultLimit}, max {MaxLimit}"));
+                    return op;
+                })
+                .Produces<IReadOnlyList<OrderDto>>(StatusCodes.Status200OK, PlayJson.ContentType)
+                .Produces<PlayErrorBody>(StatusCodes.Status400BadRequest, PlayJson.ContentType);
+            group.MapPost("/", Create).WithName("CreateOrder")
+                .WithMetadata(new OrderRequestBody(typeof(CreateOrderRequest)))
+                .Produces<OrderDto>(StatusCodes.Status201Created, PlayJson.ContentType)
+                .Produces<PlayErrorBody>(StatusCodes.Status400BadRequest, PlayJson.ContentType)
+                .Produces<PlayErrorBody>(StatusCodes.Status415UnsupportedMediaType, PlayJson.ContentType);
+            group.MapGet("/{id}", Show).WithName("GetOrder")
+                .Produces<OrderDto>(StatusCodes.Status200OK, PlayJson.ContentType)
+                .Produces<PlayErrorBody>(StatusCodes.Status400BadRequest, PlayJson.ContentType)
+                .Produces<PlayErrorBody>(StatusCodes.Status404NotFound, PlayJson.ContentType);
+            group.MapPatch("/{id}", Update).WithName("UpdateOrder")
+                .WithMetadata(new OrderRequestBody(typeof(PatchOrderRequest)))
+                .Produces<OrderDto>(StatusCodes.Status200OK, PlayJson.ContentType)
+                .Produces<PlayErrorBody>(StatusCodes.Status400BadRequest, PlayJson.ContentType)
+                .Produces<PlayErrorBody>(StatusCodes.Status404NotFound, PlayJson.ContentType)
+                .Produces<PlayErrorBody>(StatusCodes.Status409Conflict, PlayJson.ContentType)
+                .Produces<PlayErrorBody>(StatusCodes.Status415UnsupportedMediaType, PlayJson.ContentType);
             return group;
         }
+
+        private static Microsoft.OpenApi.Models.OpenApiParameter QueryParameter(string name, string type, string description) => new()
+        {
+            Name = name,
+            In = Microsoft.OpenApi.Models.ParameterLocation.Query,
+            Required = false,
+            Description = description,
+            Schema = new Microsoft.OpenApi.Models.OpenApiSchema { Type = type }
+        };
 
         private static async Task<IResult> List(HttpContext http, IOrderService orders)
         {

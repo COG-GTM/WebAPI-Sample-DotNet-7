@@ -22,7 +22,7 @@ builder.Services.AddOrders();
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options => options.OperationFilter<OrderRequestBodyFilter>());
 
 var app = builder.Build();
 

@@ -29,5 +29,9 @@ namespace WebApi.Orders
         }
     }
 
+    public record PlayErrorBody(PlayError Error);
+
+    public record PlayError(long RequestId, string Message, IReadOnlyDictionary<string, IReadOnlyList<JsErrorEntry>>? Details);
+
     public record JsErrorEntry(IReadOnlyList<string> Msg, IReadOnlyList<object> Args);
 }
