@@ -8,6 +8,7 @@ namespace Application.Service
     public class OrderService : IOrderService
     {
         public const int MaxLimit = 100;
+        public const int MaxLines = 500;
         private readonly IOrderRepository _orders;
 
         public OrderService(IOrderRepository orders)
@@ -95,6 +96,11 @@ namespace Application.Service
             if (request.Lines is null || request.Lines.Count == 0)
             {
                 errors.Add(new FieldError { Field = "lines", Message = "At least one line is required" });
+                return errors;
+            }
+            if (request.Lines.Count > MaxLines)
+            {
+                errors.Add(new FieldError { Field = "lines", Message = $"At most {MaxLines} lines are allowed" });
                 return errors;
             }
             for (var i = 0; i < request.Lines.Count; i++)
