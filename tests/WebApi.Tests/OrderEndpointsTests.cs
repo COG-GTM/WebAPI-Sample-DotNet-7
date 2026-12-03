@@ -121,6 +121,31 @@ namespace WebApi.Tests
         }
 
         [Fact]
+        public async Task Post_Body_Over_Play_Buffer_Limit_Returns_413()
+        {
+            var padding = new string(' ', 100 * 1024);
+            var response = await client.PostAsync("/orders",
+                Json($$"""{"customerId":"c","currency":"USD","items":[{"sku":"S","quantity":1,"unitPrice":1}]}{{padding}}"""));
+
+            await AssertPlayError(response, HttpStatusCode.RequestEntityTooLarge, "Request Entity Too Large");
+        }
+
+        [Fact]
+        public async Task Patch_Chunked_Body_Over_Play_Buffer_Limit_Returns_413()
+        {
+            var id = (await CreateOrder("cust-big-patch")).GetProperty("id").GetString();
+            var content = new StreamContent(new MemoryStream(Encoding.UTF8.GetBytes($$"""{"status":"confirmed"}{{new string(' ', 100 * 1024)}}""")));
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+
+            var request = new HttpRequestMessage(HttpMethod.Patch, $"/orders/{id}") { Content = content };
+            request.Headers.TransferEncodingChunked = true;
+
+            var response = await client.SendAsync(request);
+
+            await AssertPlayError(response, HttpStatusCode.RequestEntityTooLarge, "Request Entity Too Large");
+        }
+
+        [Fact]
         public async Task Post_Empty_Items_Returns_400()
         {
             var response = await client.PostAsync("/orders", Json("""{"customerId":"c","currency":"USD","items":[]}"""));

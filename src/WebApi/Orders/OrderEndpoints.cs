@@ -22,6 +22,9 @@ namespace WebApi.Orders
         public const int MaxLimit = 100;
         public const string TotalCountHeader = "X-Total-Count";
 
+        // Play's default play.http.parser.maxMemoryBuffer for the JSON body parser.
+        public const int MaxBodyBytes = 100 * 1024;
+
         public static IServiceCollection AddOrders(this IServiceCollection services)
         {
             services.AddSingleton<InMemoryOrderRepository>();
@@ -63,6 +66,7 @@ namespace WebApi.Orders
                 .WithMetadata(new OrderRequestBody(typeof(CreateOrderRequest)))
                 .Produces<OrderDto>(StatusCodes.Status201Created, PlayJson.ContentType)
                 .Produces<PlayErrorBody>(StatusCodes.Status400BadRequest, PlayJson.ContentType)
+                .Produces<PlayErrorBody>(StatusCodes.Status413RequestEntityTooLarge, PlayJson.ContentType)
                 .Produces<PlayErrorBody>(StatusCodes.Status415UnsupportedMediaType, PlayJson.ContentType);
             group.MapGet("/{id}", Show).WithName("GetOrder")
                 .Produces<OrderDto>(StatusCodes.Status200OK, PlayJson.ContentType)
@@ -74,6 +78,7 @@ namespace WebApi.Orders
                 .Produces<PlayErrorBody>(StatusCodes.Status400BadRequest, PlayJson.ContentType)
                 .Produces<PlayErrorBody>(StatusCodes.Status404NotFound, PlayJson.ContentType)
                 .Produces<PlayErrorBody>(StatusCodes.Status409Conflict, PlayJson.ContentType)
+                .Produces<PlayErrorBody>(StatusCodes.Status413RequestEntityTooLarge, PlayJson.ContentType)
                 .Produces<PlayErrorBody>(StatusCodes.Status415UnsupportedMediaType, PlayJson.ContentType);
 
             // Play's router has no handler for other methods on these paths, so it answers 404 (not 405).
@@ -81,6 +86,9 @@ namespace WebApi.Orders
             group.MapMethods("/{id}", new[] { "PUT", "DELETE", "POST", "OPTIONS" }, NoRoute).ExcludeFromDescription();
             return group;
         }
+
+        private static IResult RequestEntityTooLarge() =>
+            PlayErrors.Error(StatusCodes.Status413RequestEntityTooLarge, "Request Entity Too Large");
 
         private static IResult NoRoute() => PlayErrors.NotFound("");
 
@@ -188,9 +196,20 @@ namespace WebApi.Orders
                 return (null, PlayErrors.UnsupportedMediaType("Expecting text/json or application/json body"));
             }
 
+            if (request.ContentLength > MaxBodyBytes) return (null, RequestEntityTooLarge());
+
+            using var buffer = new MemoryStream();
+            var chunk = new byte[8192];
+            int read;
+            while ((read = await request.Body.ReadAsync(chunk)) > 0)
+            {
+                if (buffer.Length + read > MaxBodyBytes) return (null, RequestEntityTooLarge());
+                buffer.Write(chunk, 0, read);
+            }
+
             try
             {
-                using var document = await JsonDocument.ParseAsync(request.Body);
+                using var document = JsonDocument.Parse(buffer.ToArray());
                 return (document.RootElement.Clone(), null);
             }
             catch (JsonException ex)
