@@ -153,11 +153,16 @@ namespace WebApi.Orders
                 Add(path, "error.path.missing");
                 return null;
             }
-            if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var number))
+            // Like play-json's IntReads, any number with an integral int value (1.0, 1e0) is accepted.
+            if (value.ValueKind != JsonValueKind.Number ||
+                !value.TryGetDecimal(out var raw) ||
+                raw != decimal.Truncate(raw) ||
+                raw < int.MinValue || raw > int.MaxValue)
             {
                 Add(path, "error.expected.int");
                 return null;
             }
+            var number = (int)raw;
             if (number < min)
             {
                 Add(path, "error.min", min);

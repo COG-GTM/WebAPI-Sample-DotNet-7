@@ -184,6 +184,21 @@ namespace WebApi.Tests
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
+        [Theory]
+        [InlineData("1.0", HttpStatusCode.Created)]
+        [InlineData("1e0", HttpStatusCode.Created)]
+        [InlineData("1.5", HttpStatusCode.BadRequest)]
+        [InlineData("2147483648", HttpStatusCode.BadRequest)]
+        public async Task Post_Quantity_Accepts_Integral_Numbers_Only(string quantity, HttpStatusCode expected)
+        {
+            var response = await client.PostAsync("/orders",
+                Json($$"""{"customerId":"c","currency":"USD","items":[{"sku":"S","quantity":{{quantity}},"unitPrice":1}]}"""));
+
+            Assert.Equal(expected, response.StatusCode);
+            if (expected == HttpStatusCode.Created)
+                Assert.Equal(1, (await Body(response)).GetProperty("items")[0].GetProperty("quantity").GetInt32());
+        }
+
         [Fact]
         public async Task Post_Empty_Items_Returns_400()
         {
