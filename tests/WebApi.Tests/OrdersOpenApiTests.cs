@@ -36,7 +36,11 @@ namespace WebApi.Tests
             var createSchema = schemas.GetProperty("CreateOrderRequest");
             Assert.Equal(new[] { "currency", "customerId", "items" }, createSchema.GetProperty("required").EnumerateArray().Select(v => v.GetString()).OrderBy(v => v));
             Assert.Equal(1, createSchema.GetProperty("properties").GetProperty("items").GetProperty("minItems").GetInt32());
-            Assert.Equal(1, schemas.GetProperty("PatchOrderRequest").GetProperty("minProperties").GetInt32());
+            var patchSchema = schemas.GetProperty("PatchOrderRequest");
+            Assert.Equal(new[] { "status", "items" }, patchSchema.GetProperty("anyOf").EnumerateArray().Select(s => s.GetProperty("required")[0].GetString()));
+            Assert.False(patchSchema.GetProperty("properties").GetProperty("items").TryGetProperty("nullable", out _));
+            Assert.Equal("\\S", createSchema.GetProperty("properties").GetProperty("customerId").GetProperty("pattern").GetString());
+            Assert.Equal("\\S", schemas.GetProperty("OrderLineDto").GetProperty("properties").GetProperty("sku").GetProperty("pattern").GetString());
             Assert.Equal(new[] { "quantity", "sku", "unitPrice" }, schemas.GetProperty("OrderLineDto").GetProperty("required").EnumerateArray().Select(v => v.GetString()).OrderBy(v => v));
 
             var status = schemas.GetProperty("OrderStatus");
