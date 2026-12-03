@@ -1,3 +1,4 @@
+using System.Globalization;
 using Application.Dtos;
 using Application.Service.Interfaces;
 
@@ -12,9 +13,15 @@ namespace WebApi.Endpoints
         {
             var group = app.MapGroup("/orders").WithTags("Orders");
 
-            group.MapGet("", async (IOrderService orders, HttpContext http, string? status, int? limit, int? offset) =>
+            group.MapGet("", async (IOrderService orders, HttpContext http, string? status, string? limit, string? offset) =>
             {
-                var result = await orders.List(status, limit ?? 50, offset ?? 0);
+                var bindErrors = new List<FieldError>();
+                var take = ParseInt(limit, "limit", 50, bindErrors);
+                var skip = ParseInt(offset, "offset", 0, bindErrors);
+                if (bindErrors.Count > 0)
+                    return Error(OrderErrorKind.Validation, new ErrorBody { Code = "validation_failed", Message = "Invalid query parameters", Details = bindErrors });
+
+                var result = await orders.List(status, take, skip);
                 if (!result.IsSuccess) return Error(result.ErrorKind!.Value, result.Error!);
                 http.Response.Headers[TotalCountHeader] = result.Value.Total.ToString();
                 return Results.Json(result.Value.Items, statusCode: StatusCodes.Status200OK);
@@ -68,6 +75,14 @@ namespace WebApi.Endpoints
                     });
                 }
             });
+
+        private static int ParseInt(string? value, string field, int defaultValue, List<FieldError> errors)
+        {
+            if (value is null) return defaultValue;
+            if (int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var parsed)) return parsed;
+            errors.Add(new FieldError { Field = field, Message = "Must be an integer" });
+            return defaultValue;
+        }
 
         private static IResult ToResult(OrderResult<OrderDto> result, int successStatus) =>
             result.IsSuccess ? Results.Json(result.Value, statusCode: successStatus) : Error(result.ErrorKind!.Value, result.Error!);
