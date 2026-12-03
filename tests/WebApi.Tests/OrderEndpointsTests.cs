@@ -239,6 +239,28 @@ namespace WebApi.Tests
             Assert.Equal("error.expected.validenumvalue", error.GetProperty("details").GetProperty("obj.status")[0].GetProperty("msg")[0].GetString());
         }
 
+        [Theory]
+        [InlineData("1")]
+        [InlineData("pending,confirmed")]
+        [InlineData("Confirmed")]
+        public async Task Patch_Non_Canonical_Status_Returns_400_And_Leaves_Order(string status)
+        {
+            var id = (await CreateOrder("cust-enum-alias")).GetProperty("id").GetString();
+
+            var response = await client.PatchAsync($"/orders/{id}", Json($$"""{"status":"{{status}}"}"""));
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal("pending", (await Body(await client.GetAsync($"/orders/{id}"))).GetProperty("status").GetString());
+        }
+
+        [Fact]
+        public async Task List_Numeric_Status_Returns_400()
+        {
+            var response = await client.GetAsync("/orders?status=1");
+
+            await AssertPlayError(response, HttpStatusCode.BadRequest, "Cannot parse parameter status as OrderStatus: unknown value \"1\"");
+        }
+
         [Fact]
         public async Task Patch_Empty_Object_Returns_400()
         {

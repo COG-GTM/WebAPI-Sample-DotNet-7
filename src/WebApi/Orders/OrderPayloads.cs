@@ -73,10 +73,13 @@ namespace WebApi.Orders
         public static bool TryParseStatus(string? value, out OrderStatus status)
         {
             status = default;
-            return value is not null
-                && value == value.ToLowerInvariant()
-                && Enum.TryParse(value, ignoreCase: true, out status)
-                && Enum.IsDefined(status);
+            foreach (var candidate in Enum.GetValues<OrderStatus>())
+            {
+                if (candidate.ToString().ToLowerInvariant() != value) continue;
+                status = candidate;
+                return true;
+            }
+            return false;
         }
 
         private IReadOnlyList<OrderLineDto>? ReadItems(JsonElement element, string path)
