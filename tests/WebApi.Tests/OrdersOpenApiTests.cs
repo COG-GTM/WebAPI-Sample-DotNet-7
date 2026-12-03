@@ -33,6 +33,12 @@ namespace WebApi.Tests
             foreach (var schema in new[] { "CreateOrderRequest", "PatchOrderRequest", "OrderDto", "PlayErrorBody" })
                 Assert.True(schemas.TryGetProperty(schema, out _), $"missing schema {schema}");
 
+            var createSchema = schemas.GetProperty("CreateOrderRequest");
+            Assert.Equal(new[] { "currency", "customerId", "items" }, createSchema.GetProperty("required").EnumerateArray().Select(v => v.GetString()).OrderBy(v => v));
+            Assert.Equal(1, createSchema.GetProperty("properties").GetProperty("items").GetProperty("minItems").GetInt32());
+            Assert.Equal(1, schemas.GetProperty("PatchOrderRequest").GetProperty("minProperties").GetInt32());
+            Assert.Equal(new[] { "quantity", "sku", "unitPrice" }, schemas.GetProperty("OrderLineDto").GetProperty("required").EnumerateArray().Select(v => v.GetString()).OrderBy(v => v));
+
             var status = schemas.GetProperty("OrderStatus");
             Assert.Equal("string", status.GetProperty("type").GetString());
             Assert.Equal(new[] { "pending", "confirmed", "shipped", "delivered", "cancelled" },

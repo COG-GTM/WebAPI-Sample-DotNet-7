@@ -26,6 +26,7 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.OperationFilter<OrderRequestBodyFilter>();
     options.SchemaFilter<OrderStatusSchemaFilter>();
+    options.SchemaFilter<OrderPayloadSchemaFilter>();
 });
 
 var app = builder.Build();
