@@ -100,6 +100,11 @@ namespace Application.Service
             for (var i = 0; i < request.Lines.Count; i++)
             {
                 var line = request.Lines[i];
+                if (line is null)
+                {
+                    errors.Add(new FieldError { Field = $"lines[{i}]", Message = "Must not be null" });
+                    continue;
+                }
                 if (string.IsNullOrWhiteSpace(line.Sku)) errors.Add(new FieldError { Field = $"lines[{i}].sku", Message = "Required" });
                 if (line.Quantity < 1) errors.Add(new FieldError { Field = $"lines[{i}].quantity", Message = "Must be 1 or greater" });
                 if (line.UnitPrice is null) errors.Add(new FieldError { Field = $"lines[{i}].unit_price", Message = "Required" });
