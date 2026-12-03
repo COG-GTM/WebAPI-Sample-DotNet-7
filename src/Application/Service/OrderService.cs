@@ -52,7 +52,7 @@ namespace Application.Service
                 CustomerId = request.CustomerId!.Value,
                 Currency = request.Currency!,
                 Status = OrderStatus.Pending,
-                Lines = request.Lines!.Select(l => new OrderLine { Sku = l.Sku!, Quantity = l.Quantity, UnitPrice = l.UnitPrice }).ToList(),
+                Lines = request.Lines!.Select(l => new OrderLine { Sku = l.Sku!, Quantity = l.Quantity, UnitPrice = l.UnitPrice!.Value }).ToList(),
                 CreatedAt = now,
                 UpdatedAt = now
             };
@@ -102,7 +102,8 @@ namespace Application.Service
                 var line = request.Lines[i];
                 if (string.IsNullOrWhiteSpace(line.Sku)) errors.Add(new FieldError { Field = $"lines[{i}].sku", Message = "Required" });
                 if (line.Quantity < 1) errors.Add(new FieldError { Field = $"lines[{i}].quantity", Message = "Must be 1 or greater" });
-                if (line.UnitPrice < 0) errors.Add(new FieldError { Field = $"lines[{i}].unit_price", Message = "Must be 0 or greater" });
+                if (line.UnitPrice is null) errors.Add(new FieldError { Field = $"lines[{i}].unit_price", Message = "Required" });
+                else if (line.UnitPrice < 0) errors.Add(new FieldError { Field = $"lines[{i}].unit_price", Message = "Must be 0 or greater" });
             }
             return errors;
         }

@@ -18,7 +18,7 @@ namespace Application.Dtos
     {
         [JsonPropertyName("sku")] public string? Sku { get; set; }
         [JsonPropertyName("quantity")] public int Quantity { get; set; }
-        [JsonPropertyName("unit_price")] public decimal UnitPrice { get; set; }
+        [JsonPropertyName("unit_price")] public decimal? UnitPrice { get; set; }
     }
 
     public class CreateOrderRequest
