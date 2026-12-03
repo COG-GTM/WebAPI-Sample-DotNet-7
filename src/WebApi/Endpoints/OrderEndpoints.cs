@@ -1,7 +1,6 @@
 using System.Globalization;
 using Application.Dtos;
 using Application.Service.Interfaces;
-using Microsoft.OpenApi.Models;
 
 namespace WebApi.Endpoints
 {
@@ -28,14 +27,12 @@ namespace WebApi.Endpoints
                 return Results.Json(result.Value.Items, statusCode: StatusCodes.Status200OK);
             })
             .WithName("ListOrders")
-            .WithOpenApi(op => WithParameterSchema(op, new() { ["limit"] = "int32", ["offset"] = "int32" }))
             .Produces<List<OrderDto>>(StatusCodes.Status200OK)
             .Produces<ErrorResponse>(StatusCodes.Status400BadRequest);
 
             group.MapGet("/{id}", async (string id, IOrderService orders) =>
                 Guid.TryParse(id, out var orderId) ? ToResult(await orders.GetById(orderId), StatusCodes.Status200OK) : UnknownOrder(id))
             .WithName("GetOrder")
-            .WithOpenApi(op => WithParameterSchema(op, new() { ["id"] = "uuid" }))
             .Produces<OrderDto>(StatusCodes.Status200OK)
             .Produces<ErrorResponse>(StatusCodes.Status404NotFound);
 
@@ -53,7 +50,6 @@ namespace WebApi.Endpoints
             group.MapPatch("/{id}", async (string id, PatchOrderRequest request, IOrderService orders) =>
                 Guid.TryParse(id, out var orderId) ? ToResult(await orders.UpdateStatus(orderId, request), StatusCodes.Status200OK) : UnknownOrder(id))
             .WithName("UpdateOrderStatus")
-            .WithOpenApi(op => WithParameterSchema(op, new() { ["id"] = "uuid" }))
             .Produces<OrderDto>(StatusCodes.Status200OK)
             .Produces<ErrorResponse>(StatusCodes.Status400BadRequest)
             .Produces<ErrorResponse>(StatusCodes.Status404NotFound)
@@ -79,14 +75,6 @@ namespace WebApi.Endpoints
                     });
                 }
             });
-
-        // Parameters bind as strings so bad values get the error envelope; advertise their real types in OpenAPI.
-        private static OpenApiOperation WithParameterSchema(OpenApiOperation op, Dictionary<string, string> formats)
-        {
-            foreach (var p in op.Parameters.Where(p => formats.ContainsKey(p.Name)))
-                p.Schema = new OpenApiSchema { Type = formats[p.Name] == "uuid" ? "string" : "integer", Format = formats[p.Name] };
-            return op;
-        }
 
         private static IResult UnknownOrder(string id) =>
             Error(OrderErrorKind.NotFound, new ErrorBody { Code = "order_not_found", Message = $"Order {id} does not exist" });

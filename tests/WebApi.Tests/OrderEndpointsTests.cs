@@ -218,5 +218,18 @@ namespace WebApi.Tests
             Assert.Equal(1, details.GetArrayLength());
             Assert.Equal("lines", details[0].GetProperty("field").GetString());
         }
+            [Fact]
+        public async Task Swagger_Advertises_Integer_And_Uuid_Parameters()
+        {
+            var paths = (await Json(await NewClient().GetAsync("/swagger/v1/swagger.json"))).GetProperty("paths");
+
+            JsonElement Schema(string path, string verb, string name) => paths.GetProperty(path).GetProperty(verb)
+                .GetProperty("parameters").EnumerateArray().Single(p => p.GetProperty("name").GetString() == name).GetProperty("schema");
+
+            Assert.Equal("integer", Schema("/orders", "get", "limit").GetProperty("type").GetString());
+            Assert.Equal("integer", Schema("/orders", "get", "offset").GetProperty("type").GetString());
+            Assert.Equal("uuid", Schema("/orders/{id}", "get", "id").GetProperty("format").GetString());
+            Assert.Equal("uuid", Schema("/orders/{id}", "patch", "id").GetProperty("format").GetString());
+        }
     }
 }
