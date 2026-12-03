@@ -146,6 +146,18 @@ namespace WebApi.Tests
         }
 
         [Fact]
+        public async Task Post_Body_With_Utf8_Bom_Is_Accepted()
+        {
+            var json = Encoding.UTF8.GetBytes("""{"customerId":"c","currency":"USD","items":[{"sku":"S","quantity":1,"unitPrice":1}]}""");
+            var content = new ByteArrayContent(Encoding.UTF8.GetPreamble().Concat(json).ToArray());
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+
+            var response = await client.PostAsync("/orders", content);
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        [Fact]
         public async Task Post_Empty_Items_Returns_400()
         {
             var response = await client.PostAsync("/orders", Json("""{"customerId":"c","currency":"USD","items":[]}"""));

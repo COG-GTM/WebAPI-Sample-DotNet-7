@@ -209,7 +209,8 @@ namespace WebApi.Orders
 
             try
             {
-                using var document = JsonDocument.Parse(buffer.ToArray());
+                buffer.Position = 0;
+                using var document = await JsonDocument.ParseAsync(buffer);
                 return (document.RootElement.Clone(), null);
             }
             catch (JsonException ex)
