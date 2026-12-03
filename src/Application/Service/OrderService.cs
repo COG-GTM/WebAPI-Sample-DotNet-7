@@ -91,7 +91,7 @@ namespace Application.Service
             if (request.CustomerId is null || request.CustomerId == Guid.Empty)
                 errors.Add(new FieldError { Field = "customer_id", Message = "Required" });
             if (request.Currency is null || request.Currency.Length != 3 || !request.Currency.All(char.IsAsciiLetterUpper))
-                errors.Add(new FieldError { Field = "currency", Message = "Must be a 3-letter ISO 4217 code, e.g. USD" });
+                errors.Add(new FieldError { Field = "currency", Message = "Must be a 3-letter uppercase currency code, e.g. USD" });
             if (request.Lines is null || request.Lines.Count == 0)
             {
                 errors.Add(new FieldError { Field = "lines", Message = "At least one line is required" });
