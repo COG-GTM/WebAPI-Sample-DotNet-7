@@ -110,6 +110,17 @@ namespace Application.Service
                 if (line.UnitPrice is null) errors.Add(new FieldError { Field = $"lines[{i}].unit_price", Message = "Required" });
                 else if (line.UnitPrice < 0) errors.Add(new FieldError { Field = $"lines[{i}].unit_price", Message = "Must be 0 or greater" });
             }
+            if (errors.Count == 0)
+            {
+                try
+                {
+                    _ = request.Lines.Sum(l => l!.Quantity * l.UnitPrice!.Value);
+                }
+                catch (OverflowException)
+                {
+                    errors.Add(new FieldError { Field = "lines", Message = "Order total is out of range" });
+                }
+            }
             return errors;
         }
 
