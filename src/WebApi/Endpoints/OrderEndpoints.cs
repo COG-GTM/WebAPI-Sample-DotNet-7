@@ -1,0 +1,97 @@
+using Application.Dtos;
+using Application.Service.Interfaces;
+
+namespace WebApi.Endpoints
+{
+    // ASP.NET Core minimal API port of the legacy Play `/orders` routes (see docs/migration/orders-api-contract.md).
+    public static class OrderEndpoints
+    {
+        public const string TotalCountHeader = "X-Total-Count";
+
+        public static IEndpointRouteBuilder MapOrderEndpoints(this IEndpointRouteBuilder app)
+        {
+            var group = app.MapGroup("/orders").WithTags("Orders");
+
+            group.MapGet("", async (IOrderService orders, HttpContext http, string? status, int? limit, int? offset) =>
+            {
+                var result = await orders.List(status, limit ?? 50, offset ?? 0);
+                if (!result.IsSuccess) return Error(result.ErrorKind!.Value, result.Error!);
+                http.Response.Headers[TotalCountHeader] = result.Value.Total.ToString();
+                return Results.Json(result.Value.Items, statusCode: StatusCodes.Status200OK);
+            })
+            .WithName("ListOrders")
+            .Produces<List<OrderDto>>(StatusCodes.Status200OK)
+            .Produces<ErrorResponse>(StatusCodes.Status400BadRequest);
+
+            group.MapGet("/{id:guid}", async (Guid id, IOrderService orders) =>
+                ToResult(await orders.GetById(id), StatusCodes.Status200OK))
+            .WithName("GetOrder")
+            .Produces<OrderDto>(StatusCodes.Status200OK)
+            .Produces<ErrorResponse>(StatusCodes.Status404NotFound);
+
+            group.MapPost("", async (CreateOrderRequest request, IOrderService orders) =>
+            {
+                var result = await orders.Create(request);
+                if (!result.IsSuccess) return Error(result.ErrorKind!.Value, result.Error!);
+                return Results.Json(result.Value, statusCode: StatusCodes.Status201Created)
+                    .WithLocation($"/orders/{result.Value!.Id}");
+            })
+            .WithName("CreateOrder")
+            .Produces<OrderDto>(StatusCodes.Status201Created)
+            .Produces<ErrorResponse>(StatusCodes.Status400BadRequest);
+
+            group.MapPatch("/{id:guid}", async (Guid id, PatchOrderRequest request, IOrderService orders) =>
+                ToResult(await orders.UpdateStatus(id, request), StatusCodes.Status200OK))
+            .WithName("UpdateOrderStatus")
+            .Produces<OrderDto>(StatusCodes.Status200OK)
+            .Produces<ErrorResponse>(StatusCodes.Status400BadRequest)
+            .Produces<ErrorResponse>(StatusCodes.Status404NotFound)
+            .Produces<ErrorResponse>(StatusCodes.Status409Conflict);
+
+            return app;
+        }
+
+        // Play returned the JSON error envelope for malformed bodies too; minimal APIs return an empty 400 by default.
+        public static IApplicationBuilder UseOrderBadRequestEnvelope(this IApplicationBuilder app) =>
+            app.Use(async (context, next) =>
+            {
+                try
+                {
+                    await next();
+                }
+                catch (BadHttpRequestException ex) when (context.Request.Path.StartsWithSegments("/orders") && !context.Response.HasStarted)
+                {
+                    context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                    await context.Response.WriteAsJsonAsync(new ErrorResponse
+                    {
+                        Error = new ErrorBody { Code = "invalid_json", Message = ex.InnerException?.Message ?? ex.Message }
+                    });
+                }
+            });
+
+        private static IResult ToResult(OrderResult<OrderDto> result, int successStatus) =>
+            result.IsSuccess ? Results.Json(result.Value, statusCode: successStatus) : Error(result.ErrorKind!.Value, result.Error!);
+
+        private static IResult Error(OrderErrorKind kind, ErrorBody body) => Results.Json(new ErrorResponse { Error = body }, statusCode: kind switch
+        {
+            OrderErrorKind.NotFound => StatusCodes.Status404NotFound,
+            OrderErrorKind.Conflict => StatusCodes.Status409Conflict,
+            _ => StatusCodes.Status400BadRequest
+        });
+
+        private static IResult WithLocation(this IResult result, string location) => new LocationResult(result, location);
+
+        private sealed class LocationResult : IResult
+        {
+            private readonly IResult _inner;
+            private readonly string _location;
+            public LocationResult(IResult inner, string location) { _inner = inner; _location = location; }
+
+            public Task ExecuteAsync(HttpContext httpContext)
+            {
+                httpContext.Response.Headers.Location = _location;
+                return _inner.ExecuteAsync(httpContext);
+            }
+        }
+    }
+}
