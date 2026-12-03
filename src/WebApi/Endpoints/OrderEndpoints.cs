@@ -82,7 +82,7 @@ namespace WebApi.Endpoints
         private static int ParseInt(string? value, string field, int defaultValue, List<FieldError> errors)
         {
             if (value is null) return defaultValue;
-            if (int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var parsed)) return parsed;
+            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)) return parsed;
             errors.Add(new FieldError { Field = field, Message = "Must be an integer" });
             return defaultValue;
         }
