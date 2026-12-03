@@ -128,6 +128,18 @@ namespace Application.Tests
         }
 
         [Fact]
+        public async Task Patch_Lost_Optimistic_Update_Is_Conflict()
+        {
+            var order = Existing(OrderStatus.Pending);
+            A.CallTo(() => repository.Update(A<Order>._)).Returns(false);
+
+            var result = await service.Patch(order.Id, new PatchOrderRequest(OrderStatus.Confirmed, null));
+
+            Assert.Equal(OrderUpdateOutcome.Conflict, result.Outcome);
+            Assert.Equal("Order was modified by another request, retry the update", result.Error);
+        }
+
+        [Fact]
         public async Task Patch_Unknown_Order_Is_NotFound()
         {
             A.CallTo(() => repository.GetById(A<Guid>._)).Returns((Order?)null);

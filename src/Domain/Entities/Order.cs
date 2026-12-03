@@ -26,6 +26,7 @@ namespace Domain.Entities
         public List<OrderLine> Items { get; set; } = new();
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
+        public int Version { get; set; }
 
         public decimal Total => Items.Sum(i => i.Quantity * i.UnitPrice);
 

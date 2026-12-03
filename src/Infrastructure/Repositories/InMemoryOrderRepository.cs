@@ -37,9 +37,14 @@ namespace Infrastructure.Repositories
 
         public Task<bool> Update(Order order)
         {
-            if (!_orders.ContainsKey(order.Id)) return Task.FromResult(false);
-            _orders[order.Id] = Copy(order);
-            return Task.FromResult(true);
+            if (!_orders.TryGetValue(order.Id, out var stored) || stored.Version != order.Version)
+                return Task.FromResult(false);
+
+            var updated = Copy(order);
+            updated.Version = order.Version + 1;
+            var replaced = _orders.TryUpdate(order.Id, updated, stored);
+            if (replaced) order.Version = updated.Version;
+            return Task.FromResult(replaced);
         }
 
         public void Clear() => _orders.Clear();
@@ -52,6 +57,7 @@ namespace Infrastructure.Repositories
             Currency = o.Currency,
             CreatedAt = o.CreatedAt,
             UpdatedAt = o.UpdatedAt,
+            Version = o.Version,
             Items = o.Items.Select(i => new OrderLine { Sku = i.Sku, Quantity = i.Quantity, UnitPrice = i.UnitPrice }).ToList()
         };
     }

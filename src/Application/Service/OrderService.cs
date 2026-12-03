@@ -66,7 +66,12 @@ namespace Application.Service
             }
 
             order.UpdatedAt = _utcNow();
-            if (!await _orders.Update(order)) return new OrderUpdateResult(OrderUpdateOutcome.NotFound);
+            if (!await _orders.Update(order))
+            {
+                return await _orders.GetById(id) is null
+                    ? new OrderUpdateResult(OrderUpdateOutcome.NotFound)
+                    : Conflict("Order was modified by another request, retry the update");
+            }
             return new OrderUpdateResult(OrderUpdateOutcome.Updated, ToDto(order));
         }
 
