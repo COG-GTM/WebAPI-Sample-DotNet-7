@@ -304,6 +304,20 @@ namespace WebApi.Tests
             await AssertPlayError(response, HttpStatusCode.BadRequest, "Cannot parse parameter status as OrderStatus: unknown value \"1\"");
         }
 
+        [Theory]
+        [InlineData("PUT", "/orders")]
+        [InlineData("DELETE", "/orders")]
+        [InlineData("PATCH", "/orders")]
+        [InlineData("PUT", "/orders/7f0c5e1e-8a51-4d55-9a0e-0b6d0b6a3c11")]
+        [InlineData("DELETE", "/orders/7f0c5e1e-8a51-4d55-9a0e-0b6d0b6a3c11")]
+        [InlineData("POST", "/orders/7f0c5e1e-8a51-4d55-9a0e-0b6d0b6a3c11")]
+        public async Task Unrouted_Method_Returns_Play_404(string method, string path)
+        {
+            var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path));
+
+            await AssertPlayError(response, HttpStatusCode.NotFound, "");
+        }
+
         [Fact]
         public async Task Patch_Empty_Object_Returns_400()
         {

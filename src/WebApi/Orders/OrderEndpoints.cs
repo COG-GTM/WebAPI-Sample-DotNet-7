@@ -75,8 +75,14 @@ namespace WebApi.Orders
                 .Produces<PlayErrorBody>(StatusCodes.Status404NotFound, PlayJson.ContentType)
                 .Produces<PlayErrorBody>(StatusCodes.Status409Conflict, PlayJson.ContentType)
                 .Produces<PlayErrorBody>(StatusCodes.Status415UnsupportedMediaType, PlayJson.ContentType);
+
+            // Play's router has no handler for other methods on these paths, so it answers 404 (not 405).
+            group.MapMethods("/", new[] { "PUT", "DELETE", "PATCH", "OPTIONS" }, NoRoute).ExcludeFromDescription();
+            group.MapMethods("/{id}", new[] { "PUT", "DELETE", "POST", "OPTIONS" }, NoRoute).ExcludeFromDescription();
             return group;
         }
+
+        private static IResult NoRoute() => PlayErrors.NotFound("");
 
         private static Microsoft.OpenApi.Models.OpenApiParameter QueryParameter(string name, string type, string description) => new()
         {
