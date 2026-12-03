@@ -176,6 +176,16 @@ namespace WebApi.Tests
         }
 
         [Fact]
+        public async Task Post_Undecodable_Property_Name_In_Ignored_Array_Returns_400()
+        {
+            var response = await client.PostAsync("/orders",
+                Json("{\"customerId\":\"c\",\"currency\":\"USD\",\"items\":[{\"sku\":\"S\",\"quantity\":1,\"unitPrice\":1}],\"extra\":[{\"\\ud800\":1}]}"));
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.StartsWith("Invalid Json", (await Body(response)).GetProperty("error").GetProperty("message").GetString());
+        }
+
+        [Fact]
         public async Task Patch_Undecodable_Status_Returns_400()
         {
             var id = (await CreateOrder("cust-undecodable")).GetProperty("id").GetString();
