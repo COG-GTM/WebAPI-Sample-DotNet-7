@@ -30,8 +30,8 @@ namespace WebApi.Endpoints
             .Produces<List<OrderDto>>(StatusCodes.Status200OK)
             .Produces<ErrorResponse>(StatusCodes.Status400BadRequest);
 
-            group.MapGet("/{id:guid}", async (Guid id, IOrderService orders) =>
-                ToResult(await orders.GetById(id), StatusCodes.Status200OK))
+            group.MapGet("/{id}", async (string id, IOrderService orders) =>
+                Guid.TryParse(id, out var orderId) ? ToResult(await orders.GetById(orderId), StatusCodes.Status200OK) : UnknownOrder(id))
             .WithName("GetOrder")
             .Produces<OrderDto>(StatusCodes.Status200OK)
             .Produces<ErrorResponse>(StatusCodes.Status404NotFound);
@@ -47,8 +47,8 @@ namespace WebApi.Endpoints
             .Produces<OrderDto>(StatusCodes.Status201Created)
             .Produces<ErrorResponse>(StatusCodes.Status400BadRequest);
 
-            group.MapPatch("/{id:guid}", async (Guid id, PatchOrderRequest request, IOrderService orders) =>
-                ToResult(await orders.UpdateStatus(id, request), StatusCodes.Status200OK))
+            group.MapPatch("/{id}", async (string id, PatchOrderRequest request, IOrderService orders) =>
+                Guid.TryParse(id, out var orderId) ? ToResult(await orders.UpdateStatus(orderId, request), StatusCodes.Status200OK) : UnknownOrder(id))
             .WithName("UpdateOrderStatus")
             .Produces<OrderDto>(StatusCodes.Status200OK)
             .Produces<ErrorResponse>(StatusCodes.Status400BadRequest)
@@ -75,6 +75,9 @@ namespace WebApi.Endpoints
                     });
                 }
             });
+
+        private static IResult UnknownOrder(string id) =>
+            Error(OrderErrorKind.NotFound, new ErrorBody { Code = "order_not_found", Message = $"Order {id} does not exist" });
 
         private static int ParseInt(string? value, string field, int defaultValue, List<FieldError> errors)
         {
