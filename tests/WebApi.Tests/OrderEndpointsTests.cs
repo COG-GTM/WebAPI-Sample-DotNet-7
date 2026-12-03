@@ -196,5 +196,27 @@ namespace WebApi.Tests
             var message = (await Json(response)).GetProperty("error").GetProperty("message").GetString()!;
             Assert.DoesNotContain("Application.Dtos", message);
         }
+            [Fact]
+        public async Task List_Accepts_Whitespace_Padded_Pagination()
+        {
+            var response = await NewClient().GetAsync("/orders?limit=%201%20&offset=%200");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(1, (await Json(response)).GetArrayLength());
+        }
+
+        [Fact]
+        public async Task Post_With_Too_Many_Lines_Returns_Single_Error()
+        {
+            var lines = Enumerable.Range(0, 501).Select(_ => (object?)null).ToArray();
+            var body = new { customer_id = Guid.NewGuid(), currency = "USD", lines };
+
+            var response = await NewClient().PostAsJsonAsync("/orders", body);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var details = (await Json(response)).GetProperty("error").GetProperty("details");
+            Assert.Equal(1, details.GetArrayLength());
+            Assert.Equal("lines", details[0].GetProperty("field").GetString());
+        }
     }
 }
