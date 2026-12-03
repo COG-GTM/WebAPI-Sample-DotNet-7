@@ -32,6 +32,11 @@ namespace WebApi.Tests
             var schemas = doc.RootElement.GetProperty("components").GetProperty("schemas");
             foreach (var schema in new[] { "CreateOrderRequest", "PatchOrderRequest", "OrderDto", "PlayErrorBody" })
                 Assert.True(schemas.TryGetProperty(schema, out _), $"missing schema {schema}");
+
+            var status = schemas.GetProperty("OrderStatus");
+            Assert.Equal("string", status.GetProperty("type").GetString());
+            Assert.Equal(new[] { "pending", "confirmed", "shipped", "delivered", "cancelled" },
+                status.GetProperty("enum").EnumerateArray().Select(v => v.GetString()));
         }
     }
 }
