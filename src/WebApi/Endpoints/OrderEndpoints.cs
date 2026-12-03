@@ -66,12 +66,12 @@ namespace WebApi.Endpoints
                 {
                     await next();
                 }
-                catch (BadHttpRequestException ex) when (context.Request.Path.StartsWithSegments("/orders") && !context.Response.HasStarted)
+                catch (BadHttpRequestException) when (context.Request.Path.StartsWithSegments("/orders") && !context.Response.HasStarted)
                 {
                     context.Response.StatusCode = StatusCodes.Status400BadRequest;
                     await context.Response.WriteAsJsonAsync(new ErrorResponse
                     {
-                        Error = new ErrorBody { Code = "invalid_json", Message = ex.InnerException?.Message ?? ex.Message }
+                        Error = new ErrorBody { Code = "invalid_json", Message = "Request body could not be read; check the JSON syntax and field types" }
                     });
                 }
             });
