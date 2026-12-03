@@ -246,6 +246,20 @@ namespace WebApi.Tests
         }
 
         [Fact]
+        public async Task List_Repeated_Query_Keys_Use_First_Value()
+        {
+            var customer = $"cust-repeat-{Guid.NewGuid():N}";
+            await CreateOrder(customer);
+            await CreateOrder(customer);
+
+            var response = await client.GetAsync($"/orders?customerId={customer}&customerId=other&status=pending&status=bogus&limit=1&limit=x&offset=0&offset=y");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("2", Assert.Single(response.Headers.GetValues("X-Total-Count")));
+            Assert.Equal(1, (await Body(response)).GetArrayLength());
+        }
+
+        [Fact]
         public async Task List_Filters_By_Status()
         {
             var customer = $"cust-status-{Guid.NewGuid():N}";

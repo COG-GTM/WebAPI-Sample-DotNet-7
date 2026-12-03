@@ -106,14 +106,16 @@ namespace WebApi.Orders
             var query = http.Request.Query;
 
             OrderStatus? status = null;
+            // Like Play's QueryStringBindable, a repeated key binds to its first value.
             if (query.TryGetValue("status", out var statusValues))
             {
-                if (!OrderPayloads.TryParseStatus(statusValues.ToString(), out var parsed))
-                    return PlayErrors.BadRequest($"Cannot parse parameter status as OrderStatus: unknown value \"{statusValues}\"");
+                var statusValue = statusValues[0];
+                if (!OrderPayloads.TryParseStatus(statusValue, out var parsed))
+                    return PlayErrors.BadRequest($"Cannot parse parameter status as OrderStatus: unknown value \"{statusValue}\"");
                 status = parsed;
             }
 
-            string? customerId = query.TryGetValue("customerId", out var customerValues) ? customerValues.ToString() : null;
+            string? customerId = query.TryGetValue("customerId", out var customerValues) ? customerValues[0] : null;
 
             if (!TryReadInt(query, "offset", 0, out var offset, out var offsetError)) return offsetError!;
             if (!TryReadInt(query, "limit", DefaultLimit, out var limit, out var limitError)) return limitError!;
@@ -181,8 +183,9 @@ namespace WebApi.Orders
         {
             error = null;
             value = fallback;
-            if (!query.TryGetValue(name, out var raw)) return true;
-            if (int.TryParse(raw.ToString(), out value)) return true;
+            if (!query.TryGetValue(name, out var values)) return true;
+            var raw = values[0];
+            if (int.TryParse(raw, out value)) return true;
             error = PlayErrors.BadRequest($"Cannot parse parameter {name} as Int: For input string \"{raw}\"");
             return false;
         }
