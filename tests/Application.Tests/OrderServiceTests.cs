@@ -52,5 +52,21 @@ namespace Application.Tests
 
             Assert.Equal(0.12m, order.TotalAmount);
         }
+            [Fact]
+        public async Task Stale_Status_Update_Is_Rejected_As_Conflict()
+        {
+            var repository = new InMemoryOrderRepository();
+            var service = new OrderService(repository);
+            var created = (await service.Create(ValidRequest())).Value!;
+            await service.UpdateStatus(created.Id, new PatchOrderRequest { Status = "confirmed" });
+            var stale = (await repository.GetById(created.Id))!;
+            await service.UpdateStatus(created.Id, new PatchOrderRequest { Status = "shipped" });
+
+            stale.Status = Domain.Entities.OrderStatus.Cancelled;
+            var saved = await repository.Update(stale, Domain.Entities.OrderStatus.Confirmed);
+
+            Assert.False(saved);
+            Assert.Equal("shipped", (await service.GetById(created.Id)).Value!.Status);
+        }
     }
 }

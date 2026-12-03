@@ -145,5 +145,56 @@ namespace WebApi.Tests
 
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
+            [Theory]
+        [InlineData("/orders?limit=abc", "limit")]
+        [InlineData("/orders?offset=1.5", "offset")]
+        [InlineData("/orders?status=1", "status")]
+        [InlineData("/orders?status=pending,shipped", "status")]
+        public async Task List_Rejects_Unparseable_Query_With_Field_Error(string url, string field)
+        {
+            var response = await NewClient().GetAsync(url);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var error = (await Json(response)).GetProperty("error");
+            Assert.Equal("validation_failed", error.GetProperty("code").GetString());
+            Assert.Equal(field, error.GetProperty("details")[0].GetProperty("field").GetString());
+        }
+
+        [Fact]
+        public async Task Non_Guid_Id_Returns_404_Envelope()
+        {
+            var client = NewClient();
+
+            var get = await client.GetAsync("/orders/not-a-guid");
+            var patch = await client.PatchAsync("/orders/not-a-guid", JsonContent.Create(new { status = "confirmed" }));
+
+            Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+            Assert.Equal("order_not_found", (await Json(get)).GetProperty("error").GetProperty("code").GetString());
+            Assert.Equal(HttpStatusCode.NotFound, patch.StatusCode);
+        }
+
+        [Theory]
+        [InlineData("{\"customer_id\":\"a1b2c3d4-0000-4000-8000-000000000001\",\"currency\":\"USD\",\"lines\":[{\"sku\":\"S\",\"quantity\":1}]}", "lines[0].unit_price")]
+        [InlineData("{\"customer_id\":\"a1b2c3d4-0000-4000-8000-000000000001\",\"currency\":\"USD\",\"lines\":[null]}", "lines[0]")]
+        [InlineData("{\"customer_id\":\"a1b2c3d4-0000-4000-8000-000000000001\",\"currency\":\"USD\",\"lines\":[{\"sku\":\"S\",\"quantity\":2147483647,\"unit_price\":79228162514264337593543950335}]}", "lines")]
+        public async Task Post_Rejects_Incomplete_Or_Out_Of_Range_Lines(string json, string field)
+        {
+            var client = NewClient();
+
+            var response = await client.PostAsync("/orders", new StringContent(json, Encoding.UTF8, "application/json"));
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal(field, (await Json(response)).GetProperty("error").GetProperty("details")[0].GetProperty("field").GetString());
+            Assert.Equal("3", (await client.GetAsync("/orders")).Headers.GetValues("X-Total-Count").Single());
+        }
+
+        [Fact]
+        public async Task Malformed_Json_Message_Does_Not_Leak_Internals()
+        {
+            var response = await NewClient().PostAsync("/orders", new StringContent("{\"lines\": 5}", Encoding.UTF8, "application/json"));
+
+            var message = (await Json(response)).GetProperty("error").GetProperty("message").GetString()!;
+            Assert.DoesNotContain("Application.Dtos", message);
+        }
     }
 }
