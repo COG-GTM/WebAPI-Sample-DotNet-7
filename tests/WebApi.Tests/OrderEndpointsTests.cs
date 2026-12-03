@@ -348,6 +348,8 @@ namespace WebApi.Tests
         [InlineData("PUT", "/orders/7f0c5e1e-8a51-4d55-9a0e-0b6d0b6a3c11")]
         [InlineData("DELETE", "/orders/7f0c5e1e-8a51-4d55-9a0e-0b6d0b6a3c11")]
         [InlineData("POST", "/orders/7f0c5e1e-8a51-4d55-9a0e-0b6d0b6a3c11")]
+        [InlineData("TRACE", "/orders")]
+        [InlineData("TRACE", "/orders/7f0c5e1e-8a51-4d55-9a0e-0b6d0b6a3c11")]
         public async Task Unrouted_Method_Returns_Play_404(string method, string path)
         {
             var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path));

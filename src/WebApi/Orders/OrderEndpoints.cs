@@ -82,8 +82,8 @@ namespace WebApi.Orders
                 .Produces<PlayErrorBody>(StatusCodes.Status415UnsupportedMediaType, PlayJson.ContentType);
 
             // Play's router has no handler for other methods on these paths, so it answers 404 (not 405).
-            group.MapMethods("/", new[] { "PUT", "DELETE", "PATCH", "OPTIONS" }, NoRoute).ExcludeFromDescription();
-            group.MapMethods("/{id}", new[] { "PUT", "DELETE", "POST", "OPTIONS" }, NoRoute).ExcludeFromDescription();
+            group.MapMethods("/", new[] { "PUT", "DELETE", "PATCH", "OPTIONS", "TRACE" }, NoRoute).ExcludeFromDescription();
+            group.MapMethods("/{id}", new[] { "PUT", "DELETE", "POST", "OPTIONS", "TRACE" }, NoRoute).ExcludeFromDescription();
             return group;
         }
 
