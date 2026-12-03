@@ -23,6 +23,8 @@ namespace WebApi.Tests
             Assert.True(create.GetProperty("requestBody").GetProperty("content").TryGetProperty("application/json", out _));
             Assert.True(create.GetProperty("responses").TryGetProperty("201", out _));
             Assert.True(create.GetProperty("responses").TryGetProperty("415", out _));
+            Assert.True(create.GetProperty("responses").GetProperty("201").GetProperty("headers").TryGetProperty("Location", out _));
+            Assert.True(orders.GetProperty("get").GetProperty("responses").GetProperty("200").GetProperty("headers").TryGetProperty("X-Total-Count", out _));
 
             var patch = item.GetProperty("patch");
             Assert.True(patch.GetProperty("requestBody").GetProperty("content").TryGetProperty("application/json", out _));

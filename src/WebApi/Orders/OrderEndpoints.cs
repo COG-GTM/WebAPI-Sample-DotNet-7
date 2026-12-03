@@ -61,10 +61,12 @@ namespace WebApi.Orders
                     return op;
                 })
                 .Produces<IReadOnlyList<OrderDto>>(StatusCodes.Status200OK, PlayJson.ContentType)
+                .WithMetadata(new OrderResponseHeader(StatusCodes.Status200OK, TotalCountHeader, "integer", "Number of orders matching the filters"))
                 .Produces<PlayErrorBody>(StatusCodes.Status400BadRequest, PlayJson.ContentType);
             group.MapPost("/", Create).WithName("CreateOrder")
                 .WithMetadata(new OrderRequestBody(typeof(CreateOrderRequest)))
                 .Produces<OrderDto>(StatusCodes.Status201Created, PlayJson.ContentType)
+                .WithMetadata(new OrderResponseHeader(StatusCodes.Status201Created, "Location", "string", "/orders/{id} of the created order"))
                 .Produces<PlayErrorBody>(StatusCodes.Status400BadRequest, PlayJson.ContentType)
                 .Produces<PlayErrorBody>(StatusCodes.Status413RequestEntityTooLarge, PlayJson.ContentType)
                 .Produces<PlayErrorBody>(StatusCodes.Status415UnsupportedMediaType, PlayJson.ContentType);

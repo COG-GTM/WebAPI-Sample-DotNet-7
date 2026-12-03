@@ -25,6 +25,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
     options.OperationFilter<OrderRequestBodyFilter>();
+    options.OperationFilter<OrderResponseHeaderFilter>();
     options.SchemaFilter<OrderStatusSchemaFilter>();
     options.SchemaFilter<OrderPayloadSchemaFilter>();
 });
