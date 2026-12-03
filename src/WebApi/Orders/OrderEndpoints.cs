@@ -216,11 +216,38 @@ namespace WebApi.Orders
             {
                 buffer.Position = 0;
                 using var document = await JsonDocument.ParseAsync(buffer);
+                EnsureStringsDecode(document.RootElement);
                 return (document.RootElement.Clone(), null);
             }
             catch (JsonException ex)
             {
                 return (null, PlayErrors.BadRequest($"Invalid Json: {ex.Message}"));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return (null, PlayErrors.BadRequest($"Invalid Json: {ex.Message}"));
+            }
+        }
+
+        // JsonDocument defers decoding strings, so invalid UTF-8 and lone surrogate escapes
+        // would otherwise surface as exceptions during validation.
+        private static void EnsureStringsDecode(JsonElement element)
+        {
+            switch (element.ValueKind)
+            {
+                case JsonValueKind.String:
+                    element.GetString();
+                    break;
+                case JsonValueKind.Array:
+                    foreach (var item in element.EnumerateArray()) EnsureStringsDecode(item);
+                    break;
+                case JsonValueKind.Object:
+                    foreach (var property in element.EnumerateObject())
+                    {
+                        _ = property.Name;
+                        EnsureStringsDecode(property.Value);
+                    }
+                    break;
             }
         }
     }

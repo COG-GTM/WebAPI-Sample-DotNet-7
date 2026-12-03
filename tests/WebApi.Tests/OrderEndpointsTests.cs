@@ -157,6 +157,33 @@ namespace WebApi.Tests
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
 
+        [Theory]
+        [InlineData(new byte[] { 0x22, 0x63, 0xFF, 0x22 })]
+        [InlineData(new byte[] { 0x22, 0x5C, 0x75, 0x64, 0x38, 0x30, 0x30, 0x22 })]
+        public async Task Post_Undecodable_String_Returns_400(byte[] customerId)
+        {
+            var json = Encoding.UTF8.GetBytes("{\"customerId\":")
+                .Concat(customerId)
+                .Concat(Encoding.UTF8.GetBytes(",\"currency\":\"USD\",\"items\":[{\"sku\":\"S\",\"quantity\":1,\"unitPrice\":1}]}"))
+                .ToArray();
+            var content = new ByteArrayContent(json);
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+
+            var response = await client.PostAsync("/orders", content);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.StartsWith("Invalid Json", (await Body(response)).GetProperty("error").GetProperty("message").GetString());
+        }
+
+        [Fact]
+        public async Task Patch_Undecodable_Status_Returns_400()
+        {
+            var id = (await CreateOrder("cust-undecodable")).GetProperty("id").GetString();
+            var response = await client.PatchAsync($"/orders/{id}", Json("{\"status\":\"\\udc00\"}"));
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
         [Fact]
         public async Task Post_Empty_Items_Returns_400()
         {
