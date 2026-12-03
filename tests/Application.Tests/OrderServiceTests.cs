@@ -68,5 +68,28 @@ namespace Application.Tests
             Assert.False(saved);
             Assert.Equal("shipped", (await service.GetById(created.Id)).Value!.Status);
         }
-    }
+            [Fact]
+        public async Task Lost_Status_Race_Returns_Concurrent_Modification()
+        {
+            var repository = new LosingRaceRepository();
+            var service = new OrderService(repository);
+            var created = (await service.Create(ValidRequest())).Value!;
+
+            var result = await service.UpdateStatus(created.Id, new PatchOrderRequest { Status = "confirmed" });
+
+            Assert.False(result.IsSuccess);
+            Assert.Equal(Application.Service.Interfaces.OrderErrorKind.Conflict, result.ErrorKind);
+            Assert.Equal("concurrent_modification", result.Error!.Code);
+        }
+
+        private sealed class LosingRaceRepository : Domain.Interfaces.IOrderRepository
+        {
+            private readonly InMemoryOrderRepository _inner = new();
+            public Task<(IReadOnlyList<Domain.Entities.Order> Items, int Total)> List(Domain.Entities.OrderStatus? status, int limit, int offset) =>
+                _inner.List(status, limit, offset);
+            public Task<Domain.Entities.Order?> GetById(Guid id) => _inner.GetById(id);
+            public Task<Domain.Entities.Order> Add(Domain.Entities.Order order) => _inner.Add(order);
+            public Task<bool> Update(Domain.Entities.Order order, Domain.Entities.OrderStatus expectedStatus) => Task.FromResult(false);
+        }
+}
 }
