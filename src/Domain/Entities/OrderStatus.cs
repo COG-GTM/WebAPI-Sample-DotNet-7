@@ -27,11 +27,16 @@ namespace Domain.Entities
 
         public static bool TryParseWireValue(string? value, out OrderStatus status)
         {
+            foreach (var candidate in Enum.GetValues<OrderStatus>())
+            {
+                if (candidate.ToWireValue() == value)
+                {
+                    status = candidate;
+                    return true;
+                }
+            }
             status = default;
-            return !string.IsNullOrWhiteSpace(value)
-                && value == value.ToLowerInvariant()
-                && Enum.TryParse(value, ignoreCase: true, out status)
-                && Enum.IsDefined(status);
+            return false;
         }
     }
 }
