@@ -11,9 +11,9 @@ This file records the external contract of the legacy Play `/orders` routes and 
 | `GET /orders?status&limit&offset` | `ListOrders` | 200, JSON array, `X-Total-Count` header | 400 `validation_failed` |
 | `GET /orders/:id` | `GetOrder` | 200 | 404 `order_not_found` |
 | `POST /orders` | `CreateOrder` | 201, `Location: /orders/{id}` | 400 `validation_failed`, 400 `invalid_json` |
-| `PATCH /orders/:id` | `UpdateOrderStatus` | 200 | 400 `validation_failed`, 404 `order_not_found`, 409 `invalid_status_transition` |
+| `PATCH /orders/:id` | `UpdateOrderStatus` | 200 | 400 `validation_failed`, 404 `order_not_found`, 409 `invalid_status_transition`, 409 `concurrent_modification` (another request changed the status first; reload and retry) |
 
-Defaults: `limit=50` (1-100), `offset=0`. Results are ordered by `created_at`.
+Defaults: `limit=50` (1-100), `offset=0`. A create request can have at most 500 lines. Results are ordered by `created_at`.
 
 ## JSON format
 
