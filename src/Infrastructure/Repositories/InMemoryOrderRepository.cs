@@ -11,6 +11,8 @@ namespace Infrastructure.Repositories
     public class InMemoryOrderRepository : IOrderRepository
     {
         private readonly ConcurrentDictionary<Guid, Order> _orders = new();
+        private readonly ConcurrentDictionary<Guid, long> _insertionOrder = new();
+        private long _nextSequence;
 
         public Task<(IReadOnlyList<Order> Page, int Total)> List(OrderStatus? status, string? customerId, int offset, int limit)
         {
@@ -18,7 +20,7 @@ namespace Infrastructure.Repositories
                 .Where(o => status is null || o.Status == status)
                 .Where(o => customerId is null || o.CustomerId == customerId)
                 .OrderBy(o => o.CreatedAt)
-                .ThenBy(o => o.Id)
+                .ThenBy(o => _insertionOrder.GetValueOrDefault(o.Id))
                 .ToList();
 
             IReadOnlyList<Order> page = matching.Skip(offset).Take(limit).Select(Copy).ToList();
@@ -30,6 +32,7 @@ namespace Infrastructure.Repositories
 
         public Task<Order> Add(Order order)
         {
+            _insertionOrder.TryAdd(order.Id, Interlocked.Increment(ref _nextSequence));
             if (!_orders.TryAdd(order.Id, Copy(order)))
                 throw new InvalidOperationException($"Order {order.Id} already exists");
             return Task.FromResult(Copy(order));
@@ -47,7 +50,11 @@ namespace Infrastructure.Repositories
             return Task.FromResult(replaced);
         }
 
-        public void Clear() => _orders.Clear();
+        public void Clear()
+        {
+            _orders.Clear();
+            _insertionOrder.Clear();
+        }
 
         private static Order Copy(Order o) => new()
         {
