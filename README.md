@@ -67,18 +67,18 @@ Minimal API port of the Play orders routes (`src/WebApi/Orders`). Orders are kep
 
 | Method | Path | Success | Errors |
 |---|---|---|---|
-| GET | `/orders?status=&customerId=&offset=0&limit=20` | 200, JSON array, `X-Total-Count` header | 400 bad query parameter |
+| GET | `/orders?status=pending&customerId=cust-42&offset=0&limit=20` (all parameters optional) | 200, JSON array, `X-Total-Count` header | 400 bad query parameter |
 | POST | `/orders` | 201, order body, `Location: /orders/{id}` | 400 invalid JSON/payload, 415 non-JSON body |
 | GET | `/orders/{id}` | 200, order body | 400 malformed UUID, 404 unknown id |
-| PATCH | `/orders/{id}` (`status` and/or `items`) | 200, updated order | 400, 404, 409 disallowed status transition or items change after `pending`, 415 |
+| PATCH | `/orders/{id}` (`status` and/or `items`) | 200, updated order | 400, 404, 409 disallowed status transition, items change after `pending` or concurrent update, 415 |
 
-Responses use `Content-Type: application/json`. Errors follow Play's `JsonHttpErrorHandler` shape, with Play `JsError.toJson` output under `details` for validation failures:
+Other methods on these paths return Play's 404 error body. Responses use `Content-Type: application/json`. Errors follow Play's `JsonHttpErrorHandler` shape, with Play `JsError.toJson` output under `details` for validation failures:
 
 ```json
 {"error":{"requestId":3,"message":"Invalid order payload","details":{"obj.items":[{"msg":["error.minLength"],"args":[1]}]}}}
 ```
 
-Consumer pacts for `storefront-web`, `ops-backoffice` and `partner-gateway` live in `tests/WebApi.Tests/Pact/pacts` and are verified against the running endpoints by `dotnet test`.
+`tests/WebApi.Tests/Pact/pacts` holds hand-written stand-in pacts for `storefront-web`, `ops-backoffice` and `partner-gateway`, derived from the SCN-16 contract and verified against the running endpoints by `dotnet test`. They are not the consumers' published pacts: a green run shows the provider matches these stand-ins, not that the three apps are compatible. Replace them with the real pacts (or a Pact Broker source) before relying on the result.
 
 ## Contributions
 Contributions are welcomed! If you identify areas for improvement, please feel free to raise an issue or submit a pull request.
