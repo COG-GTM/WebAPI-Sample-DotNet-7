@@ -10,6 +10,9 @@ namespace WebApi.Orders
     /// </summary>
     public sealed class OrderPayloads
     {
+        public const int MaxItems = 100;
+        public const decimal MaxUnitPrice = 1_000_000_000m;
+
         private static readonly Regex CurrencyPattern = new("^[A-Z]{3}$", RegexOptions.Compiled);
 
         private readonly Dictionary<string, List<JsErrorEntry>> _errors = new();
@@ -94,6 +97,11 @@ namespace WebApi.Orders
                 Add(path, "error.minLength", 1);
                 return null;
             }
+            if (element.GetArrayLength() > MaxItems)
+            {
+                Add(path, "error.maxLength", MaxItems);
+                return null;
+            }
 
             var lines = new List<OrderLineDto>();
             var index = 0;
@@ -108,7 +116,7 @@ namespace WebApi.Orders
 
                 var sku = RequiredString(item, "sku", itemPath);
                 var quantity = RequiredInt(item, "quantity", itemPath, min: 1);
-                var unitPrice = RequiredDecimal(item, "unitPrice", itemPath, min: 0);
+                var unitPrice = RequiredDecimal(item, "unitPrice", itemPath, min: 0, max: MaxUnitPrice);
                 if (sku is not null && quantity is not null && unitPrice is not null)
                     lines.Add(new OrderLineDto(sku, quantity.Value, unitPrice.Value));
             }
@@ -158,7 +166,7 @@ namespace WebApi.Orders
             return number;
         }
 
-        private decimal? RequiredDecimal(JsonElement obj, string name, string parent, decimal min)
+        private decimal? RequiredDecimal(JsonElement obj, string name, string parent, decimal min, decimal max)
         {
             var path = $"{parent}.{name}";
             if (!obj.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
@@ -174,6 +182,11 @@ namespace WebApi.Orders
             if (number < min)
             {
                 Add(path, "error.min", min);
+                return null;
+            }
+            if (number > max)
+            {
+                Add(path, "error.max", max);
                 return null;
             }
             return number;

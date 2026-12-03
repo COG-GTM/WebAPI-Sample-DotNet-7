@@ -88,6 +88,39 @@ namespace WebApi.Tests
         }
 
         [Fact]
+        public async Task Post_Unit_Price_Above_Max_Returns_400_And_Stores_Nothing()
+        {
+            var customer = $"cust-overflow-{Guid.NewGuid():N}";
+            var response = await client.PostAsync("/orders",
+                Json($$"""{"customerId":"{{customer}}","currency":"USD","items":[{"sku":"A","quantity":2147483647,"unitPrice":79228162514264337593543950335}]}"""));
+
+            var error = await AssertPlayError(response, HttpStatusCode.BadRequest, "Invalid order payload");
+            Assert.Equal("error.max", error.GetProperty("details").GetProperty("obj.items[0].unitPrice")[0].GetProperty("msg")[0].GetString());
+            Assert.Equal(0, (await Body(await client.GetAsync($"/orders?customerId={customer}"))).GetArrayLength());
+        }
+
+        [Fact]
+        public async Task Post_Max_Quantity_And_Price_Totals_Without_Overflow()
+        {
+            var items = string.Join(",", Enumerable.Repeat("""{"sku":"A","quantity":2147483647,"unitPrice":1000000000}""", 100));
+            var response = await client.PostAsync("/orders", Json($$"""{"customerId":"c","currency":"USD","items":[{{items}}]}"""));
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task Post_Too_Many_Items_Returns_400()
+        {
+            var items = string.Join(",", Enumerable.Repeat("""{"sku":"","quantity":0,"unitPrice":-1}""", 101));
+            var response = await client.PostAsync("/orders", Json($$"""{"customerId":"c","currency":"USD","items":[{{items}}]}"""));
+
+            var error = await AssertPlayError(response, HttpStatusCode.BadRequest, "Invalid order payload");
+            var details = error.GetProperty("details");
+            Assert.Equal("error.maxLength", details.GetProperty("obj.items")[0].GetProperty("msg")[0].GetString());
+            Assert.Single(details.EnumerateObject());
+        }
+
+        [Fact]
         public async Task Post_Empty_Items_Returns_400()
         {
             var response = await client.PostAsync("/orders", Json("""{"customerId":"c","currency":"USD","items":[]}"""));
