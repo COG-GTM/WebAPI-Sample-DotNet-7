@@ -75,9 +75,12 @@ namespace Application.Service
                     return OrderResult<OrderDto>.Fail(OrderErrorKind.Conflict, "invalid_status_transition",
                         $"Cannot move order from '{order.Status.ToWireValue()}' to '{target.ToWireValue()}'");
 
+                var current = order.Status;
                 order.Status = target;
                 order.UpdatedAt = DateTime.UtcNow;
-                await _orders.Update(order);
+                if (!await _orders.Update(order, current))
+                    return OrderResult<OrderDto>.Fail(OrderErrorKind.Conflict, "concurrent_modification",
+                        $"Order {id} was changed by another request; reload and retry");
             }
             return OrderResult<OrderDto>.Ok(ToDto(order));
         }

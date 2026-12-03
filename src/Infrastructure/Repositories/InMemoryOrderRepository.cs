@@ -36,10 +36,14 @@ namespace Infrastructure.Repositories
             return Task.FromResult(order);
         }
 
-        public Task Update(Order order)
+        public Task<bool> Update(Order order, OrderStatus expectedStatus)
         {
-            lock (_gate) _orders[order.Id] = Clone(order);
-            return Task.CompletedTask;
+            lock (_gate)
+            {
+                if (!_orders.TryGetValue(order.Id, out var stored) || stored.Status != expectedStatus) return Task.FromResult(false);
+                _orders[order.Id] = Clone(order);
+                return Task.FromResult(true);
+            }
         }
 
         private static Order Clone(Order o) => new()
