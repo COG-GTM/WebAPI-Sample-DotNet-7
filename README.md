@@ -68,11 +68,11 @@ Minimal API port of the Play orders routes (`src/WebApi/Orders`). Orders are kep
 | Method | Path | Success | Errors |
 |---|---|---|---|
 | GET | `/orders?status=pending&customerId=cust-42&offset=0&limit=20` (all parameters optional) | 200, JSON array, `X-Total-Count` header | 400 bad query parameter |
-| POST | `/orders` | 201, order body, `Location: /orders/{id}` | 400 invalid JSON/payload, 415 non-JSON body |
+| POST | `/orders` | 201, order body, `Location: /orders/{id}` | 400 invalid JSON/payload, 413 body over 100 KiB, 415 non-JSON body |
 | GET | `/orders/{id}` | 200, order body | 400 malformed UUID, 404 unknown id |
-| PATCH | `/orders/{id}` (`status` and/or `items`) | 200, updated order | 400, 404, 409 disallowed status transition, items change after `pending` or concurrent update, 415 |
+| PATCH | `/orders/{id}` (`status` and/or `items`) | 200, updated order | 400, 404, 409 disallowed status transition, items change after `pending` or concurrent update, 413 body over 100 KiB, 415 |
 
-Other methods on these paths return Play's 404 error body. Responses use `Content-Type: application/json`. Errors follow Play's `JsonHttpErrorHandler` shape, with Play `JsError.toJson` output under `details` for validation failures:
+Request bodies are limited to 100 KiB (Play's default JSON parser buffer), at most 100 items and a `unitPrice` of 1,000,000,000. Other methods on these paths return Play's 404 error body. Responses use `Content-Type: application/json`. Errors follow Play's `JsonHttpErrorHandler` shape, with Play `JsError.toJson` output under `details` for validation failures:
 
 ```json
 {"error":{"requestId":3,"message":"Invalid order payload","details":{"obj.items":[{"msg":["error.minLength"],"args":[1]}]}}}
